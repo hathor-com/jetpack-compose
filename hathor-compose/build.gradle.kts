@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":hathor-engine"))
     testImplementation(libs.junit)
     api(platform(libs.androidx.compose.bom))
+    api(libs.androidx.compose.animation.core)
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
