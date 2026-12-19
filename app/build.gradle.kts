@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    id("com.mohamed.dev.hathor.format")
 }
 
 android {
@@ -34,6 +35,19 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    sourceSets {
+        getByName("main") {
+            assets.srcDir("src/main/hathor")
+        }
+        getByName("debug") {
+            assets.srcDir(project.layout.buildDirectory.dir("generated/hathor/debug/assets").get().asFile)
+            resources.srcDir(project.layout.buildDirectory.dir("generated/ksp/debug/resources").get().asFile)
+        }
+        getByName("release") {
+            assets.srcDir(project.layout.buildDirectory.dir("generated/hathor/release/assets").get().asFile)
+            resources.srcDir(project.layout.buildDirectory.dir("generated/ksp/release/resources").get().asFile)
+        }
     }
 }
 

@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("hathor-format-gradle-composite")
     repositories {
         google {
             content {
@@ -32,3 +33,4 @@ include(":hathor-compose")
 include(":hathor-components")
 include(":hathor-format")
 include(":hathor-ksp")
+include(":hathor-format-gradle")

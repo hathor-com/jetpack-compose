@@ -17,6 +17,8 @@ import com.mohamed.dev.hathor.format.CanonicalCodecSchemas
 import com.mohamed.dev.hathor.format.CodecId
 import com.mohamed.dev.hathor.format.DeclarationKind
 import com.mohamed.dev.hathor.format.HathorCodecSchema
+import com.mohamed.dev.hathor.format.HathorCatalogResourceCodec
+import com.mohamed.dev.hathor.format.HathorDeclarationMetadata
 
 class HathorCatalogProcessorProvider : SymbolProcessorProvider {
     override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor = HathorCatalogProcessor(
@@ -145,7 +147,23 @@ private class HathorCatalogProcessor(
             "catalog-${moduleId.replace(Regex("[^A-Za-z0-9_.-]"), "_")}",
             "txt"
         )
-        resource.writer().use { it.write("com.mohamed.dev.hathor.generated.$className\n") }
+        val metadata = declarations.map {
+            HathorDeclarationMetadata(
+                id = it.id,
+                kind = it.kind,
+                typeId = it.typeId,
+                codecId = it.codecId,
+                schemaVersion = it.schemaVersion,
+                schema = it.schema
+            )
+        }
+        resource.writer().use { it.write(HathorCatalogResourceCodec.serialize(moduleId, metadata)) }
+        val service = codeGenerator.createNewFileByPath(
+            Dependencies(aggregating = true),
+            "META-INF/services/com.mohamed.dev.hathor.format.HathorCatalogFragment",
+            ""
+        )
+        service.writer().use { it.write("com.mohamed.dev.hathor.generated.$className\n") }
     }
 
     private fun schemaExpression(schema: HathorCodecSchema): String = buildString {

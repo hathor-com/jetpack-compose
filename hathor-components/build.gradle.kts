@@ -20,6 +20,14 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets {
+        getByName("debug") {
+            resources.srcDir(project.layout.buildDirectory.dir("generated/ksp/debug/resources").get().asFile)
+        }
+        getByName("release") {
+            resources.srcDir(project.layout.buildDirectory.dir("generated/ksp/release/resources").get().asFile)
+        }
+    }
 }
 
 kotlin {

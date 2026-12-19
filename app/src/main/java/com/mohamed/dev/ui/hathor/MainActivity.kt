@@ -1,6 +1,7 @@
 package com.mohamed.dev.ui.hathor
 
 import android.os.Bundle
+import android.content.res.AssetManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,34 +23,41 @@ import com.mohamed.dev.hathor.components.HathorButton
 import com.mohamed.dev.hathor.components.HathorComponents
 import com.mohamed.dev.hathor.compose.HathorProvider
 import com.mohamed.dev.hathor.compose.HathorTheme
+import com.mohamed.dev.hathor.compose.format.HathorAssetSourceSet
+import com.mohamed.dev.hathor.compose.format.composeHathorCodecs
+import com.mohamed.dev.hathor.core.HathorRegistry
+import com.mohamed.dev.hathor.core.RegistryBuilder
 import com.mohamed.dev.hathor.core.ThemeId
 import com.mohamed.dev.hathor.core.TypeDescriptor
 import com.mohamed.dev.hathor.core.VariableId
 import com.mohamed.dev.hathor.core.hathorRegistry
 import com.mohamed.dev.hathor.core.hathorVariable
 import com.mohamed.dev.hathor.format.HathorVariable
+import com.mohamed.dev.hathor.format.HathorCatalogAggregator
+import com.mohamed.dev.hathor.format.HathorCatalogRuntime
+import com.mohamed.dev.hathor.format.HathorLoadResult
+import com.mohamed.dev.hathor.format.HathorThemeLoader
 import com.mohamed.dev.hathor.core.reference
 import com.mohamed.dev.hathor.theme.theme
 import com.mohamed.dev.hathor.variables.VariableStore
 import com.mohamed.dev.hathor.variables.VariableValue
+import com.mohamed.dev.hathor.theme.ThemeDefinition
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val loaded = loadPackagedTheme(assets)
+        val variables = VariableStore(VariableValue(AppVariables.AccentColor, CoolAccent))
         setContent {
-            HathorDemo()
+            HathorDemo(loaded.theme, loaded.registry, variables)
         }
     }
 }
 
 @Composable
-private fun HathorDemo() {
-    val variables = remember {
-        VariableStore(VariableValue(AppVariables.AccentColor, CoolAccent))
-    }
-
-    HathorProvider(theme = AppTheme, variables = variables, registry = AppRegistry) {
+private fun HathorDemo(theme: ThemeDefinition, registry: HathorRegistry, variables: VariableStore) {
+    HathorProvider(theme = theme, variables = variables, registry = registry) {
         MaterialTheme {
             Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                 val style = HathorTheme.style(HathorComponents.Button)
@@ -94,13 +102,39 @@ private val AppTheme = theme(ThemeId("app.demo"), "Hathor Demo") {
     set(ButtonProperties.Background, AppVariables.AccentColor.reference())
 }
 
-private val AppRegistry = hathorRegistry {
-    component(HathorComponents.Button)
-    variable(AppVariables.AccentColor)
+private val AppFragments by lazy { HathorCatalogRuntime.loadFragments() }
+private val AppCatalog by lazy { HathorCatalogAggregator.aggregate(AppFragments) }
+private val AppRegistry by lazy {
+    RegistryBuilder().apply {
+        AppFragments.forEach { it.registerInto(this) }
+    }.build()
+}
+
+private data class LoadedTheme(
+    val theme: ThemeDefinition,
+    val registry: HathorRegistry
+)
+
+private fun loadPackagedTheme(assetManager: AssetManager): LoadedTheme {
+    val sourceSet = HathorAssetSourceSet.fromAssets(
+        assetManager,
+        "hathor/index.txt"
+    )
+    return when (val result = HathorThemeLoader(AppRegistry, composeHathorCodecs(), AppCatalog)
+        .load(sourceSet, ThemeId("demo"))) {
+        is HathorLoadResult.Success -> LoadedTheme(result.theme, AppRegistry)
+        is HathorLoadResult.Failure -> error(
+            result.diagnostics.joinToString("\n") { "${it.code}: ${it.message}" }
+        )
+    }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun HathorDemoPreview() {
-    HathorDemo()
+    HathorDemo(
+        theme = AppTheme,
+        registry = AppRegistry,
+        variables = remember { VariableStore(VariableValue(AppVariables.AccentColor, CoolAccent)) }
+    )
 }

@@ -1,8 +1,9 @@
 # Hathor foundation architecture
 
-This repository starts Hathor as an Android library hosted by a small Compose
-demo application. The first vertical slice proves the typed path from a Kotlin
-variable declaration to a resolved component style and a visible Compose update.
+This repository hosts Hathor as an Android library with a small Compose demo
+application. The demo proves both typed Kotlin themes and deterministic
+`.hathor` themes loaded from packaged assets before Compose installs the
+provider.
 
 ## Module graph
 
@@ -16,7 +17,14 @@ app
         │   └── hathor-core
         ├── hathor-theme
         ├── hathor-variables
-        └── hathor-core
+    └── hathor-core
+```
+
+The format pipeline adds three JVM modules around that graph:
+
+```text
+hathor-format-gradle ──> hathor-format ──> hathor-core + hathor-theme
+hathor-ksp ────────────> hathor-format
 ```
 
 - `hathor-core` contains typed identities, runtime type descriptors, variables,
@@ -32,10 +40,14 @@ app
 - `hathor-components` contains typed Material 3 adapters for buttons, text,
   cards, text fields, and columns. Each adapter exposes a style data class,
   typed properties, and a `ComponentDescriptor`.
+- `hathor-format` owns the strict `.hathor` parser, source-set index, canonical
+  codec schemas, catalog metadata, and typed theme loader.
+- `hathor-ksp` emits deterministic declaration catalogs and registry fragments.
+- `hathor-format-gradle` aggregates catalogs, validates theme references,
+  generates source indexes, and verifies Android asset packaging per variant.
 
-The planned animation and `.hathor` format modules are intentionally absent from
-this first slice until their boundary contracts are defined against working
-core types.
+The format pipeline stays platform neutral. Compose codecs and Android asset
+loading live in `hathor-compose`; the Gradle plugin never loads Compose classes.
 
 ## Foundational decisions
 
@@ -59,13 +71,23 @@ core types.
 7. Compose observes each component through the evaluator's dependency filtered
    Flow, so unrelated variable updates do not re-evaluate that style.
 
+## External theme loading
+
+`.hathor` files contain theme IDs, parent references, ordered layers, and typed
+property expressions. Gradle discovers files in ordinal logical-path order,
+aggregates KSP catalog metadata, validates references, and emits an index with
+content hashes. Android packaging verifies every indexed file. Runtime reads the
+index, verifies each asset hash, loads generated catalog fragments, resolves the
+requested theme, and only then calls `HathorProvider`.
+
+The demo uses a parent theme, a composed layer, a local override, and a variable
+expression. The parent supplies the button background from `app.accent`, the
+layer supplies disabled content color, and the demo theme supplies content color.
+
 ## First slice limitations
 
-- Theme input is Kotlin authored; `.hathor` parsing and source location
-  diagnostics are a later module.
 - The current provider observes each component's dependency filtered Flow. A
   later optimization can share those subscriptions across repeated consumers.
 - The component set is intentionally small. Additional adapters should follow
   the same descriptor and style data class pattern.
-- Animation, responsive rules, theme serialization, and KSP generation remain
-  separate milestones.
+- Animation and responsive rules remain separate milestones.
