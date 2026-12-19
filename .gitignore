@@ -1,17 +1,20 @@
+# Android Studio and IntelliJ
+.idea/
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
+
+# Gradle and Kotlin build state
+.gradle/
 **/build/
 .kotlin/
-/captures
-.externalNativeBuild
-.cxx
+gradle/gradle-daemon-jvm.properties
+
+# Local machine configuration
 local.properties
+
+# Native and generated Android files
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Operating system files
+.DS_Store
