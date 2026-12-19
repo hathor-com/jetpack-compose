@@ -38,6 +38,7 @@ dependencies {
     api(libs.androidx.compose.animation.core)
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.ui)
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.lifecycle.runtime.compose)
 }
