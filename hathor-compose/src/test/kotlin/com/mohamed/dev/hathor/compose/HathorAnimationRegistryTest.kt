@@ -1,9 +1,14 @@
 package com.mohamed.dev.hathor.compose
 
+import androidx.compose.runtime.Composable
 import com.mohamed.dev.hathor.core.ComponentDescriptor
 import com.mohamed.dev.hathor.core.ComponentId
-import org.junit.Assert.assertNull
+import com.mohamed.dev.hathor.core.ThemeId
+import com.mohamed.dev.hathor.core.hathorRegistry
+import com.mohamed.dev.hathor.theme.theme
+import com.mohamed.dev.hathor.variables.VariableStore
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -38,6 +43,11 @@ class HathorAnimationRegistryTest {
     }
 
     @Test
+    fun empty_registry_is_shared() {
+        assertSame(HathorAnimationRegistry.empty(), HathorAnimationRegistry.empty())
+    }
+
+    @Test
     fun different_descriptor_with_same_id_cannot_receive_wrong_style_policy() {
         val other = ComponentDescriptor(component.id, emptySet()) { "different style" }
         val registry = HathorAnimationRegistry.Builder()
@@ -55,6 +65,13 @@ class HathorAnimationRegistryTest {
 
         assertSame(animator, registry.animatorFor(component))
         HathorAnimationConfig(durationMillis = 0)
+    }
+
+    @Composable
+    private fun legacy_positional_provider_call_compiles() {
+        val theme = theme(ThemeId("animation.legacy"), "Legacy") { }
+        val registry = hathorRegistry { component(component) }
+        HathorProvider(theme, VariableStore(), registry, {})
     }
 
     private data object TestStyle

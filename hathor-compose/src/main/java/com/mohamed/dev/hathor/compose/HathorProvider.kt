@@ -21,6 +21,24 @@ private class HathorContext(
 )
 private val LocalHathorContext = compositionLocalOf<HathorContext?> { null }
 
+/** Compatibility overload for callers that pass the content lambda fourth. */
+@Composable
+fun HathorProvider(
+    theme: ThemeDefinition,
+    variables: VariableStore,
+    registry: HathorRegistry,
+    content: @Composable () -> Unit
+) {
+    HathorProvider(
+        theme = theme,
+        variables = variables,
+        registry = registry,
+        animationConfig = HathorAnimationConfig(),
+        animations = HathorAnimationRegistry.empty(),
+        content = content
+    )
+}
+
 /**
  * Installs a validated theme and variable scope. Switching either replaces the
  * context; ordinary variable updates are observed at individual style call sites.

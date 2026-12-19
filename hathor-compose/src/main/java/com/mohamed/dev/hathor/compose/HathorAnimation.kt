@@ -73,6 +73,8 @@ class HathorAnimationRegistry private constructor(
     }
 
     companion object {
-        fun empty(): HathorAnimationRegistry = HathorAnimationRegistry(emptyMap())
+        private val EMPTY = HathorAnimationRegistry(emptyMap())
+
+        fun empty(): HathorAnimationRegistry = EMPTY
     }
 }
