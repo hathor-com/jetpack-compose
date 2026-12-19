@@ -104,10 +104,24 @@ fields use the new target immediately within the same style object. Custom
 components can register their own typed policies. Animation specifications are
 configured in Kotlin; `.hathor` files contain no animation declarations.
 
+## Responsive themes
+
+`hathor-compose` provides `HathorResponsiveTheme`, an immutable collection of
+complete `ThemeDefinition` variants selected by caller-supplied width in `Dp`.
+Variants use inclusive minimum widths; the highest matching threshold wins and
+the base theme is the fallback below the first threshold. The model validates
+and sorts thresholds while keeping the theme graph itself unchanged.
+
+The responsive `HathorProvider` overload resolves the selected theme before
+creating the existing evaluator. Callers own width measurement and pass the
+current value as state. Crossing a threshold selects a new evaluator target;
+the existing animation registry can animate that target transition. Width
+changes inside one selected variant keep the same theme. Responsive selection
+is configured in Kotlin, and `.hathor` files contain no responsive declarations.
+
 ## First slice limitations
 
 - The current provider observes each component's dependency filtered Flow. A
   later optimization can share those subscriptions across repeated consumers.
 - The component set is intentionally small. Additional adapters should follow
   the same descriptor and style data class pattern.
-- Responsive rules remain a separate milestone.
