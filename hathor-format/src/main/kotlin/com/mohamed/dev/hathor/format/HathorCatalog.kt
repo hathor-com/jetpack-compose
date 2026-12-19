@@ -14,7 +14,8 @@ data class HathorDeclarationMetadata(
     val kind: DeclarationKind,
     val typeId: com.mohamed.dev.hathor.core.TypeId,
     val codecId: CodecId?,
-    val schemaVersion: Int
+    val schemaVersion: Int,
+    val schema: HathorCodecSchema? = null
 ) {
     init {
         require(id.isNotBlank()) { "A catalog declaration id cannot be blank." }
@@ -27,12 +28,14 @@ data class HathorDeclarationMetadata(
         typeId.value,
         codecId?.value.orEmpty(),
         schemaVersion.toString()
-    ).joinToString("|")
+    ).joinToString("|") + "|${schema?.canonicalText().orEmpty()}"
 }
 
 interface HathorCatalogFragment {
     val moduleId: String
     val metadata: List<HathorDeclarationMetadata>
+    val fingerprint: String
+        get() = HathorCatalog.fromEntries(metadata).fingerprint
 
     fun registerInto(builder: RegistryBuilder)
 }

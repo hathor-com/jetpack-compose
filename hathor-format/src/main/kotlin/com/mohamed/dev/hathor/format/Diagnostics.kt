@@ -39,3 +39,7 @@ class HathorCodecRegistrationException(
 ) : IllegalArgumentException(
     diagnostics.joinToString(separator = "\n") { "${it.code}: ${it.message}" }
 )
+
+class HathorValueDecodeException(
+    val diagnostic: HathorDiagnostic
+) : IllegalArgumentException(diagnostic.message)
