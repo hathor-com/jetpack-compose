@@ -11,13 +11,17 @@ import java.util.IdentityHashMap
 class ThemeValidator {
     fun validate(theme: ThemeDefinition, registry: HathorRegistry? = null): List<ValidationIssue> {
         val issues = mutableListOf<ValidationIssue>()
-        val visiting = Collections.newSetFromMap(IdentityHashMap<ThemeDefinition, Boolean>())
         val visited = Collections.newSetFromMap(IdentityHashMap<ThemeDefinition, Boolean>())
         val themeIds = mutableSetOf<ThemeId>()
+        val path = mutableListOf<ThemeDefinition>()
+        val pathEdges = mutableListOf<Boolean>()
 
-        fun visit(current: ThemeDefinition, throughComposition: Boolean) {
-            if (current in visiting) {
-                val code = if (throughComposition) {
+        fun visit(current: ThemeDefinition, incomingComposition: Boolean) {
+            val cycleStart = path.indexOfFirst { it === current }
+            if (cycleStart >= 0) {
+                val cycleContainsComposition =
+                    incomingComposition || pathEdges.subList(cycleStart + 1, pathEdges.size).any { it }
+                val code = if (cycleContainsComposition) {
                     ValidationCode.ThemeCompositionCycle
                 } else {
                     ValidationCode.ThemeParentCycle
@@ -27,7 +31,8 @@ class ThemeValidator {
             }
             if (!visited.add(current)) return
 
-            visiting += current
+            path += current
+            pathEdges += incomingComposition
 
             if (!themeIds.add(current.id)) {
                 issues += ValidationIssue(ValidationCode.IdentifierCollision, "Duplicate theme id '${current.id.value}' in inheritance chain.")
@@ -51,9 +56,10 @@ class ThemeValidator {
                 }
             }
 
-            current.parent?.let { visit(it, throughComposition) }
+            current.parent?.let { visit(it, false) }
             current.layers.forEach { visit(it, true) }
-            visiting -= current
+            path.removeAt(path.lastIndex)
+            pathEdges.removeAt(pathEdges.lastIndex)
         }
 
         visit(theme, false)

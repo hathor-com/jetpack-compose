@@ -50,6 +50,18 @@ class ThemeCompositionTest {
     }
 
     @Test
+    fun parent_cycle_inside_composed_layer_keeps_parent_diagnostic() {
+        val layer = theme(ThemeId("nested-parent-cycle"), "Nested parent cycle")
+        setField(layer, "parent", layer)
+        val composed = composeThemes(ThemeId("nested-composed"), "Nested composed", layer)
+
+        val issues = ThemeValidator().validate(composed)
+
+        assertTrue(issues.any { it.code == ValidationCode.ThemeParentCycle })
+        assertTrue(issues.none { it.code == ValidationCode.ThemeCompositionCycle })
+    }
+
+    @Test
     fun reusing_a_layer_is_valid() {
         val layer = theme(ThemeId("shared"), "Shared")
         val composed = composeThemes(ThemeId("reused"), "Reused", layer, layer)
