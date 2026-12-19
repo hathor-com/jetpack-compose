@@ -9,7 +9,7 @@ import com.mohamed.dev.hathor.core.themeOverride
 import java.util.Collections
 
 /** Snapshot of Kotlin-authored overrides. Child properties take precedence over their parent. */
-class ThemeDefinition private constructor(
+class ThemeDefinition internal constructor(
     val id: ThemeId,
     val name: String,
     val parent: ThemeDefinition?,
@@ -34,7 +34,8 @@ class ThemeDefinition private constructor(
 class ThemeBuilder internal constructor(
     private val id: ThemeId,
     private val name: String,
-    private val parent: ThemeDefinition?
+    private val parent: ThemeDefinition?,
+    private val layers: List<ThemeDefinition> = emptyList()
 ) {
     private val overrides = mutableListOf<ThemeOverride>()
 
@@ -46,7 +47,7 @@ class ThemeBuilder internal constructor(
         set(property, constant(value))
     }
 
-    fun build(): ThemeDefinition = ThemeDefinition(id, name, parent, overrides.toList())
+    fun build(): ThemeDefinition = ThemeDefinition(id, name, parent, overrides.toList(), layers)
 }
 
 fun theme(
@@ -55,6 +56,14 @@ fun theme(
     parent: ThemeDefinition? = null,
     block: ThemeBuilder.() -> Unit = {}
 ): ThemeDefinition = ThemeBuilder(id, name, parent).apply(block).build()
+
+fun themeWithLayers(
+    id: ThemeId,
+    name: String,
+    parent: ThemeDefinition? = null,
+    layers: List<ThemeDefinition> = emptyList(),
+    block: ThemeBuilder.() -> Unit = {}
+): ThemeDefinition = ThemeBuilder(id, name, parent, layers.toList()).apply(block).build()
 
 fun composeThemes(
     id: ThemeId,
