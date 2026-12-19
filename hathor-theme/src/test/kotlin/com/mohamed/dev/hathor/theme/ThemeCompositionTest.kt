@@ -1,9 +1,15 @@
 package com.mohamed.dev.hathor.theme
 
 import com.mohamed.dev.hathor.core.PropertyId
+import com.mohamed.dev.hathor.core.ComponentDescriptor
+import com.mohamed.dev.hathor.core.ComponentId
 import com.mohamed.dev.hathor.core.ThemeId
 import com.mohamed.dev.hathor.core.TypeDescriptor
+import com.mohamed.dev.hathor.core.VariableId
 import com.mohamed.dev.hathor.core.ValidationCode
+import com.mohamed.dev.hathor.core.hathorRegistry
+import com.mohamed.dev.hathor.core.hathorVariable
+import com.mohamed.dev.hathor.core.reference
 import com.mohamed.dev.hathor.core.themeProperty
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -62,13 +68,46 @@ class ThemeCompositionTest {
     }
 
     @Test
-    fun reusing_a_layer_is_valid() {
-        val layer = theme(ThemeId("shared"), "Shared")
+    fun mixed_parent_and_composition_cycle_is_a_composition_diagnostic() {
+        val layer = theme(ThemeId("mixed-layer"), "Mixed layer")
+        val composed = composeThemes(ThemeId("mixed-composed"), "Mixed composed", layer)
+        setField(layer, "parent", composed)
+
+        val issues = ThemeValidator().validate(composed)
+
+        assertTrue(issues.any { it.code == ValidationCode.ThemeCompositionCycle })
+    }
+
+    @Test
+    fun reused_layer_is_validated_once() {
+        val property = themeProperty(PropertyId<Int>("shared.value"), TypeDescriptor.of(Int::class), 0)
+        val layer = theme(ThemeId("shared"), "Shared") {
+            set(property, 1)
+            set(property, 2)
+        }
         val composed = composeThemes(ThemeId("reused"), "Reused", layer, layer)
 
         val issues = ThemeValidator().validate(composed)
 
-        assertTrue(issues.none { it.code == ValidationCode.ThemeCompositionCycle })
+        assertEquals(1, issues.count { it.code == ValidationCode.DuplicateOverride })
+    }
+
+    @Test
+    fun registry_validation_reaches_composed_layers() {
+        val property = themeProperty(PropertyId<Int>("registered.value"), TypeDescriptor.of(Int::class), 0)
+        val missing = hathorVariable(VariableId<Int>("missing.variable"), 0, TypeDescriptor.of(Int::class))
+        val component = ComponentDescriptor(ComponentId("registered.component"), setOf(property)) {
+            it.value(property)
+        }
+        val layer = theme(ThemeId("registered-layer"), "Registered layer") {
+            set(property, missing.reference())
+        }
+        val composed = composeThemes(ThemeId("registered-composed"), "Registered composed", layer)
+        val registry = hathorRegistry { component(component) }
+
+        val issues = ThemeValidator().validate(composed, registry)
+
+        assertTrue(issues.any { it.code == ValidationCode.UnregisteredVariable })
     }
 
     private fun setField(theme: ThemeDefinition, fieldName: String, value: Any?) {

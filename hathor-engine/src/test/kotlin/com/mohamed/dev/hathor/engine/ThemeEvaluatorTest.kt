@@ -73,6 +73,20 @@ class ThemeEvaluatorTest {
     }
 
     @Test
+    fun `child of composed theme overrides while retaining composed inheritance`() {
+        val base = theme(ThemeId("composed-parent-base"), "Composed parent base") {
+            set(background, 1)
+            set(foreground, 7)
+        }
+        val top = theme(ThemeId("composed-parent-top"), "Composed parent top") { set(background, 2) }
+        val composed = composeThemes(ThemeId("composed-parent"), "Composed parent", base, top)
+        val child = theme(ThemeId("composed-child"), "Composed child", composed) { set(background, 3) }
+        val evaluator = ThemeEvaluator(child, registry)
+
+        assertEquals(Style(3, 7), evaluator.style(component, VariableStore().snapshot))
+    }
+
+    @Test
     fun `shadowed lower layer dependencies are ignored`() = runTest {
         val base = theme(ThemeId("base"), "Base") { set(background, accent.reference()) }
         val top = theme(ThemeId("top"), "Top") { set(background, 3) }
