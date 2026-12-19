@@ -22,6 +22,10 @@
 - Critical semantic, catalog, codec, type, reference, cycle, or source-set errors produce no usable `ThemeDefinition` graph.
 - Stable `TypeId` and `CodecId` values are used in metadata; native class names are never schema identities.
 - Codec schemas have one canonical declaration and are serialized into KSP metadata; runtime codecs return the canonical schema for their IDs.
+- Independent KSP fragments are aggregated by explicit module ID and declaration ID order; duplicate declaration IDs fail aggregation and the combined catalog has one deterministic fingerprint.
+- Source files are decoded as strict UTF-8. Source offsets are UTF-8 byte offsets; lines and columns are one-based, columns count Unicode scalar values, and CRLF is one line break.
+- KSP, catalog aggregation, validation, source indexing, and Android packaging are connected by explicit variant-aware Gradle task dependencies.
+- Expressions are a closed, deterministic AST vocabulary with strict declared types and existing Hathor observable dependency updates; they never execute arbitrary code.
 - No file watching, hot reload, imports, animations, responsive rules, or new declarations inside `.hathor` are included.
 
 ## Review Focus
@@ -31,6 +35,7 @@
 - Shared ancestors and mixed cycles: graph tests must avoid false cycles for reused ancestors and classify every mixed cycle as `ThemeCompositionCycle`.
 - Codec/catalog drift: tests must reject missing, conflicting, stale, incompatible, or schema-mismatched registrations before producing a theme.
 - Nested dependency behavior: Flow tests must cover unrelated changes, referenced changes, nested conditionals, shared dependencies, and circular dependency rejection.
+- Kotlin and `.hathor` compatibility: equivalent themes must produce the same effective values and dependency invalidation behavior through the existing evaluator.
 
 ---
 
@@ -59,6 +64,7 @@
 - `HathorValueCodec<T : Any>` exposes `id`, `type`, `schema`, and `decode(value: HathorAstValue, location: SourceLocation): T`.
 - `HathorCodecRegistry.builder().register(codec).build()` rejects duplicate IDs and conflicting type/schema registrations with stable diagnostics.
 - `CanonicalCodecSchemas` is the only schema definition source. It exposes primitive schemas and the current Compose schema descriptors as platform-neutral data keyed by `CodecId`; runtime codecs and the KSP processor both resolve schemas through it.
+- `CanonicalCodecSchemas` is also the boundary between validation and construction: `hathor-format` validates AST shape, units, fields, and constraints from the schema, while integration codecs only construct native values after shared validation succeeds. A canonical schema version or constraint change is included in the catalog fingerprint and invalidates dependent Gradle tasks.
 
 - [ ] **Step 1: Write failing identity and codec contract tests**
 
@@ -112,7 +118,7 @@
 
 - [ ] **Step 3: Implement the strict parser and source-set index**
 
-  Use a small hand-written lexer/parser so duplicate fields and exact source spans are preserved without a JSON dependency. Reject comments, trailing commas, duplicate object fields, and trailing tokens. Make source-set discovery independent of filesystem enumeration order.
+  Use a small hand-written lexer/parser so duplicate fields and exact source spans are preserved without a JSON dependency. Decode input as strict UTF-8, track UTF-8 byte offsets directly, report one-based Unicode-scalar columns, treat CRLF as one newline, and reject invalid UTF-8, comments, trailing commas, duplicate object fields, and trailing tokens. Make source-set discovery independent of filesystem enumeration order.
 
 - [ ] **Step 4: Run tests and verify they pass**
 
@@ -175,6 +181,7 @@
 - Modify: `hathor-format/src/main/kotlin/com/mohamed/dev/hathor/format/Diagnostics.kt`
 - Create: `hathor-format/src/test/kotlin/com/mohamed/dev/hathor/format/HathorThemeLoaderTest.kt`
 - Create: `hathor-format/src/test/kotlin/com/mohamed/dev/hathor/format/ExpressionDecoderTest.kt`
+- Create: `hathor-format/src/test/kotlin/com/mohamed/dev/hathor/format/KotlinHathorCompatibilityTest.kt`
 
 **Interfaces:**
 - `data class HathorDeclarationMetadata(val id: String, val kind: DeclarationKind, val typeId: TypeId, val codecId: CodecId?, val schemaVersion: Int)`.
@@ -188,22 +195,26 @@
 
 - [ ] **Step 2: Write failing expression dependency tests**
 
-  Cover unrelated variable changes, referenced variable changes, nested conditionals, multiple properties sharing a variable, and a synthetic circular derived-variable/expression catalog that must return `CircularExpressionDependency` without recursion overflow.
+  Cover unrelated variable changes, referenced variable changes, nested conditionals, multiple properties sharing a variable, deterministic repeated evaluation, strict branch and variable type mismatches, rejection of unknown expression fields or executable content, and a synthetic circular derived-variable/expression catalog that must return `CircularExpressionDependency` without recursion overflow. Assert that resolved expressions retain the existing `ThemeExpression` dependency set so the current `ThemeEvaluator`/Flow update path invalidates exactly dependent properties.
 
-- [ ] **Step 3: Run focused resolver tests and verify they fail**
+- [ ] **Step 3: Write the Kotlin compatibility tests**
 
-  Run `./gradlew.bat :hathor-format:test --tests "com.mohamed.dev.hathor.format.HathorThemeLoaderTest" --tests "com.mohamed.dev.hathor.format.ExpressionDecoderTest"`.
+  Build equivalent Kotlin-authored and `.hathor`-authored themes against the same registry, evaluate both through the existing `ThemeEvaluator`, and compare effective values for constants, parent/layer precedence, and variable expressions. Change unrelated and referenced variables through the existing observable update mechanism and assert identical invalidation behavior.
+
+- [ ] **Step 4: Run focused resolver tests and verify they fail**
+
+  Run `./gradlew.bat :hathor-format:test --tests "com.mohamed.dev.hathor.format.HathorThemeLoaderTest" --tests "com.mohamed.dev.hathor.format.ExpressionDecoderTest" --tests "com.mohamed.dev.hathor.format.KotlinHathorCompatibilityTest"`.
   Expected: compilation failure because the document resolver is absent.
 
-- [ ] **Step 4: Implement parse, catalog, registry, codec, and expression validation**
+- [ ] **Step 5: Implement parse, catalog, registry, codec, and expression validation**
 
-  Parse all files first and retain independent diagnostics. Build the theme ID table, then resolve references with memoization and an active identity path. Decode constants through the selected typed codec, build `constant`, `reference`, and `choose` expressions, and call `themeWithLayers` so the existing evaluator receives the same graph semantics. Validate catalog entries against the registry and `CanonicalCodecSchemas` before decoding; return `Failure` whenever any critical diagnostic remains.
+  Parse all files first and retain independent diagnostics. Build the theme ID table, then resolve references with memoization and an active identity path. Decode constants through the selected typed codec, build only `constant`, `reference`, and `choose` expressions, and call `themeWithLayers` so the existing evaluator receives the same graph semantics. Validate catalog entries against the registry and `CanonicalCodecSchemas` before decoding; return `Failure` whenever any critical diagnostic remains. Keep evaluation deterministic and side-effect free, reject executable or unknown expression forms, and preserve dependency sets for the existing evaluator and Flow-based update mechanism.
 
-- [ ] **Step 5: Run focused tests and verify they pass**
+- [ ] **Step 6: Run focused tests and verify they pass**
 
-  Run the same command. Expected: PASS.
+  Run the same command. Expected: PASS, including Kotlin/`.hathor` effective-value and dependency-equivalence tests.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
   ```bash
   git add hathor-format/src/main
@@ -219,6 +230,7 @@
 - Create: `hathor-ksp/src/main/kotlin/com/mohamed/dev/hathor/ksp/HathorCatalogProcessor.kt`
 - Create: `hathor-ksp/src/main/resources/META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider`
 - Create: `hathor-ksp/src/test/kotlin/com/mohamed/dev/hathor/ksp/HathorCatalogProcessorTest.kt`
+- Create: `hathor-format/src/test/kotlin/com/mohamed/dev/hathor/format/HathorCatalogAggregationTest.kt`
 - Create: `hathor-ksp/src/test/resources/fixtures/...` source fixtures
 - Modify: `hathor-components/build.gradle.kts`
 - Modify: `app/build.gradle.kts`
@@ -226,12 +238,14 @@
 
 **Interfaces:**
 - Runtime annotations are published by `hathor-format`; application/component modules do not depend on the KSP processor to compile their declarations.
-- Publish `@HathorComponent`, `@HathorProperty`, and `@HathorVariable` from `hathor-format`; each carries the declaration ID, stable `TypeId`, and `CodecId` where applicable. The processor emits deterministic metadata, serialized schemas resolved from `CanonicalCodecSchemas`, a fingerprint, and a `HathorCatalogFragment` whose `registerInto(builder)` references the annotated declarations.
+- Publish `@HathorComponent`, `@HathorProperty`, and `@HathorVariable` from `hathor-format`; each carries the declaration ID, stable `TypeId`, and `CodecId` where applicable. The processor emits deterministic metadata, serialized schemas resolved from `CanonicalCodecSchemas`, a fingerprint, a logical `moduleId`, and a `HathorCatalogFragment` whose `registerInto(builder)` references the annotated declarations. It also emits a metadata resource consumed by the application aggregator.
+- `HathorCatalogFragment` exposes `moduleId`, sorted declaration metadata, and `registerInto(builder)`. `HathorCatalogAggregator.aggregate(fragments)` sorts fragments by `moduleId`, then entries by declaration ID, rejects duplicate declaration IDs, and fingerprints the canonical combined serialization.
+- The application automatically aggregates the component and application fragments from generated metadata resources on its resolved runtime classpath; no declaration list is maintained by hand.
 - Catalog generation reads the existing declaration IDs and stable `TypeId`/`CodecId` metadata and emits a mismatch diagnostic when source metadata and declaration initialization disagree.
 
 - [ ] **Step 1: Write failing KSP fixture tests**
 
-  Compile a fixture with a property, variable, and component annotation. Assert generated metadata order, IDs, type IDs, codec IDs, serialized schema versions, registry fragment calls, and fingerprint. Add a fixture that removes a declaration and assert stale output is removed.
+  Compile a fixture with a property, variable, and component annotation. Assert generated metadata order, IDs, type IDs, codec IDs, serialized schema versions, registry fragment calls, and fingerprint. Add a fixture that removes a declaration and assert stale output is removed. Add aggregation tests with fragments supplied in different orders, duplicate declaration IDs, and schema changes; assert identical combined output/fingerprint for equivalent inputs and explicit diagnostics for conflicts.
 
 - [ ] **Step 2: Run KSP tests and verify they fail**
 
@@ -311,9 +325,11 @@
 
 **Interfaces:**
 - Gradle extension `hathorFormat { sourceDirectory.set(layout.projectDirectory.dir("src/main/hathor")) }`.
-- Task `validateHathorThemes` consumes sorted `.hathor` files and generated catalogs, reports all diagnostics, and fails on critical errors.
-- Task `generateHathorSourceIndex` emits the deterministic index and fingerprint.
-- Task `verifyHathorPackaging` checks that every indexed file is included in the configured asset output.
+- Variant-aware task `aggregateHathorCatalog<Variant>` consumes KSP metadata resources from the application and all required component dependencies, writes one combined catalog and fingerprint, and fails on duplicate IDs or schema conflicts.
+- Variant-aware task `validateHathorThemes<Variant>` consumes the aggregated catalog and sorted `.hathor` files, reports all diagnostics, and fails on critical errors.
+- Variant-aware task `generateHathorSourceIndex<Variant>` emits the deterministic index and fingerprint.
+- Variant-aware task `verifyHathorPackaging<Variant>` checks that every indexed file is included in the configured asset output.
+- `aggregateHathorCatalog<Variant>` explicitly depends on all relevant KSP generation tasks; validation and source indexing explicitly depend on aggregation; packaging explicitly depends on validation, source indexing, and the Android variant's asset merge task. Registration uses the Android Components variant API and `TaskProvider` wiring rather than implicit task ordering.
 
 - [ ] **Step 1: Write failing Gradle TestKit tests**
 
@@ -326,7 +342,7 @@
 
 - [ ] **Step 3: Implement the plugin and wire app packaging**
 
-  Make all file, catalog, schema, and index inputs explicit Gradle inputs. Write the index and generated assets in deterministic order. Use the shared `hathor-format` parser and schema validator; never load Compose classes in the plugin process.
+  Make all file, catalog, schema, and index inputs explicit Gradle inputs. Wire KSP generation to catalog aggregation, aggregation to validation and source indexing, and those outputs to variant asset packaging with explicit `dependsOn`/`builtBy` relationships. Write the index and generated assets in deterministic order. Use the shared `hathor-format` parser and schema validator; never load Compose classes in the plugin process.
 
 - [ ] **Step 4: Run plugin tests and verify they pass**
 
