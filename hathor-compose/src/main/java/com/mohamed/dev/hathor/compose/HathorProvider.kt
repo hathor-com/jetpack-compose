@@ -2,9 +2,11 @@ package com.mohamed.dev.hathor.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,7 +20,8 @@ private class HathorContext(
     val evaluator: ThemeEvaluator,
     val variables: VariableStore,
     val animationConfig: HathorAnimationConfig,
-    val animations: HathorAnimationRegistry
+    val animations: HathorAnimationRegistry,
+    val subscriptions: HathorStyleSubscriptionCache
 )
 private val LocalHathorContext = compositionLocalOf<HathorContext?> { null }
 
@@ -75,8 +78,15 @@ fun HathorProvider(
     content: @Composable () -> Unit
 ) {
     val evaluator = remember(theme, registry) { ThemeEvaluator(theme, registry) }
-    val context = remember(evaluator, variables, animationConfig, animations) {
-        HathorContext(evaluator, variables, animationConfig, animations)
+    val parentScope = rememberCoroutineScope()
+    val subscriptions = remember(evaluator, variables) {
+        HathorStyleSubscriptionCache(evaluator, variables, parentScope)
+    }
+    DisposableEffect(subscriptions) {
+        onDispose { subscriptions.close() }
+    }
+    val context = remember(evaluator, variables, animationConfig, animations, subscriptions) {
+        HathorContext(evaluator, variables, animationConfig, animations, subscriptions)
     }
     CompositionLocalProvider(LocalHathorContext provides context, content = content)
 }
@@ -87,9 +97,10 @@ object HathorTheme {
     fun <S : Any> style(component: ComponentDescriptor<S>): S {
         val context = LocalHathorContext.current ?: return remember(component) { component.defaultStyle }
         val target = key(context.evaluator, context.variables, component) {
-            val initial = remember { context.evaluator.style(component, context.variables.snapshot) }
-            val updates = remember { context.evaluator.observe(component, context.variables) }
-            val style by updates.collectAsStateWithLifecycle(initialValue = initial)
+            val updates = remember(context.subscriptions, component) {
+                context.subscriptions.state(component)
+            }
+            val style by updates.collectAsStateWithLifecycle(initialValue = updates.value)
             style
         }
         val animator = context.animations.animatorFor(component)
