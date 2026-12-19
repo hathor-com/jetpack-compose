@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohamed.dev.hathor.core.ComponentDescriptor
 import com.mohamed.dev.hathor.core.HathorRegistry
@@ -20,6 +21,26 @@ private class HathorContext(
     val animations: HathorAnimationRegistry
 )
 private val LocalHathorContext = compositionLocalOf<HathorContext?> { null }
+
+@Composable
+fun HathorProvider(
+    responsiveTheme: HathorResponsiveTheme,
+    width: Dp,
+    variables: VariableStore,
+    registry: HathorRegistry,
+    animationConfig: HathorAnimationConfig = HathorAnimationConfig(),
+    animations: HathorAnimationRegistry = HathorAnimationRegistry.empty(),
+    content: @Composable () -> Unit
+) {
+    HathorProvider(
+        theme = responsiveTheme.resolve(width),
+        variables = variables,
+        registry = registry,
+        animationConfig = animationConfig,
+        animations = animations,
+        content = content
+    )
+}
 
 /** Compatibility overload for callers that pass the content lambda fourth. */
 @Composable
