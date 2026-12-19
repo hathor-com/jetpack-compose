@@ -61,6 +61,13 @@ The parser rejects malformed JSON, duplicate object keys, unknown fields,
 trailing tokens, invalid value shapes, and unsupported expression forms. Every
 AST node stores its source file, byte offset, line, column, and field path.
 
+Duplicate JSON object keys are syntax-level `DuplicateField` diagnostics. The
+existing `DuplicateOverride` diagnostic remains for semantic or programmatic
+construction that places the same `ThemeProperty` more than once in one
+`ThemeDefinition`. A property repeated in different composition layers is
+valid, and a child override of a parent property is valid; both use the
+documented precedence rules.
+
 ### Theme references
 
 `parent` and `layers` contain theme IDs. The Gradle task validates all files in
@@ -72,6 +79,12 @@ Theme IDs are globally unique within the source set. A missing parent or layer,
 duplicate theme ID, or cycle through parent or layer edges is a critical
 diagnostic. The loader does not return a usable `ThemeDefinition` graph while a
 critical reference or semantic error remains.
+
+Parent-only cycles use `ThemeParentCycle`. A cycle whose closed path contains
+at least one composition-layer edge, including a mixed parent/composition
+cycle, uses `ThemeCompositionCycle`. A shared ancestor reached from two
+different branches is not a cycle because cycle detection tracks the active
+path separately from completed nodes.
 
 ## Resolution semantics
 
@@ -206,6 +219,13 @@ The runtime loader accepts a `HathorSourceSet` created from that index and a
 requested `ThemeId`. It does not depend on filesystem discovery order. Build
 and runtime therefore resolve the same ordered logical source set.
 
+Gradle and runtime use the same grammar, AST model, codec schemas, source-set
+rules, reference resolution, precedence rules, and diagnostic codes. Gradle
+does not load Compose or other native implementations; it validates the
+platform-neutral schema and catalog metadata. Runtime performs those same
+checks and additionally verifies the actual registry and native codec
+implementations before decoding values.
+
 ## Module responsibilities
 
 ### `hathor-format`
@@ -225,8 +245,11 @@ It has no Android, Jetpack Compose, or native UI dependency.
 
 ### `hathor-ksp`
 
-This module contains declaration annotations and the KSP processor. It reads
-annotated Kotlin declarations and emits, in deterministic declaration order:
+The declaration annotations and catalog interfaces are published by the normal
+`hathor-format` runtime API, so application and component modules can use them
+without depending on processor execution. This module contains only the KSP
+processor. It reads annotated Kotlin declarations and emits, in deterministic
+declaration order:
 
 - catalog metadata with declaration ID, kind, `TypeId`, `CodecId`, schema
   version, and the serialized platform-neutral `HathorCodecSchema`
@@ -288,9 +311,51 @@ version, accepted AST shape, and constraints. The Gradle plugin validates this
 schema from generated metadata. Runtime registration compares the implementation
 codec's schema with the generated schema before loading.
 
+The schema has one canonical source. The format module owns the immutable
+schema declarations and the KSP catalog serializes those declarations. Runtime
+codecs return the same canonical schema instance for their codec ID; they do
+not maintain a second hand-written schema. A schema change updates the catalog
+fingerprint and is compatible only when its declared version policy allows it.
+
 `HathorCodecRegistry` uses typed `register(codec)` calls. It reports explicit
 diagnostics for missing codecs, duplicate codec IDs, conflicting type IDs,
 schema version incompatibility, and incompatible codec/type registrations.
+
+### Current Compose value contracts
+
+The current Compose schemas are data-only declarations and do not require the
+Gradle process to load Compose classes. The runtime implementations live in
+`hathor-compose`.
+
+- `Color` accepts `#RRGGBB` with implicit opaque alpha or `#AARRGGBB` with
+  explicit leading alpha. Three- and four-digit shorthand, named colors, and
+  out-of-range values are rejected.
+- `Shape` accepts `{"kind":"circle"}`, `{"kind":"rounded", "radius":"8dp"}`,
+  `{"kind":"cut", "radius":"8dp"}`, or a rounded/cut object with the four
+  logical corner fields `topStart`, `topEnd`, `bottomEnd`, and `bottomStart`.
+  An aggregate `radius` cannot be combined with individual corners.
+- `PaddingValues` accepts `all`, `horizontal`, `vertical`, or the individual
+  logical sides `start`, `top`, `end`, and `bottom`. All dimensions use explicit
+  `dp` strings. `all` conflicts with every other field; aggregate fields
+  conflict with any individual side they would assign. Conflicts are errors,
+  with no implicit precedence.
+- `TextStyle` accepts the documented fields `color`, `fontSize`, `fontWeight`,
+  `fontStyle`, `textDecoration`, `lineHeight`, and `letterSpacing`. Font sizes,
+  line heights, and letter spacing use explicit `sp` strings. Font weights use
+  stable names (`normal`, `medium`, `semiBold`, `bold`) or the integer range
+  100 through 900. Omitted fields use `TextStyle.Default`; omitted fields do
+  not merge with an inherited `TextStyle` because a property override remains
+  one typed value.
+- `Arrangement.Vertical` accepts the stable identifiers `top`, `center`,
+  `bottom`, `spaceEvenly`, `spaceBetween`, and `spaceAround`.
+- `Alignment.Horizontal` accepts `start`, `center`, and `end`. These are logical
+  alignment values and retain Compose's layout-direction behavior; `left` and
+  `right` are not accepted.
+
+All dimensional fields require explicit units. `dp` values are interpreted as
+Compose density-independent pixels and `sp` values as scaled pixels. The
+format stores logical `start` and `end` padding/alignment, leaving RTL
+resolution to Compose at layout time.
 
 ## Catalog and runtime consistency
 
