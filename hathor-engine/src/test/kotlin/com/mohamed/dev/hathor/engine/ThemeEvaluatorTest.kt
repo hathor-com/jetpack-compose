@@ -56,12 +56,11 @@ class ThemeEvaluatorTest {
     fun `last composed layer wins and missing properties use defaults`() {
         val base = theme(ThemeId("base"), "Base") {
             set(background, 1)
-            set(foreground, 7)
         }
         val top = theme(ThemeId("top"), "Top") { set(background, 3) }
         val evaluator = ThemeEvaluator(composeThemes(ThemeId("composed"), "Composed", base, top), registry)
 
-        assertEquals(Style(3, 7), evaluator.style(component, VariableStore().snapshot))
+        assertEquals(Style(3, 10), evaluator.style(component, VariableStore().snapshot))
     }
 
     @Test
