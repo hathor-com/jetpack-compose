@@ -84,10 +84,30 @@ The demo uses a parent theme, a composed layer, a local override, and a variable
 expression. The parent supplies the button background from `app.accent`, the
 layer supplies disabled content color, and the demo theme supplies content color.
 
+## Theme animation
+
+Theme resolution remains synchronous and deterministic. `hathor-compose` receives
+the typed target style from `ThemeEvaluator`, then applies an optional
+`HathorStyleAnimator<S>` policy at the Compose boundary. `HathorProvider` accepts
+`HathorAnimationConfig` and a typed `HathorAnimationRegistry`; an empty registry
+keeps existing providers immediate.
+
+Animation state stays alive while the provider theme or variable values change.
+The evaluator continues to filter dependencies, so an unrelated variable update
+does not start a transition. A new target retargets an active Compose animation
+from its current value. Missing policies return the target immediately.
+
+`hathor-components` exposes `hathorComponentAnimations()` with policies for
+buttons, cards, text, and text fields. Their color fields use Compose color
+animation. Shapes, padding, text styles, arrangement, alignment, and integer
+fields use the new target immediately within the same style object. Custom
+components can register their own typed policies. Animation specifications are
+configured in Kotlin; `.hathor` files contain no animation declarations.
+
 ## First slice limitations
 
 - The current provider observes each component's dependency filtered Flow. A
   later optimization can share those subscriptions across repeated consumers.
 - The component set is intentionally small. Additional adapters should follow
   the same descriptor and style data class pattern.
-- Animation and responsive rules remain separate milestones.
+- Responsive rules remain a separate milestone.
