@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.mohamed.dev.hathor.components.ButtonProperties
 import com.mohamed.dev.hathor.components.HathorButton
 import com.mohamed.dev.hathor.components.HathorComponents
+import com.mohamed.dev.hathor.components.hathorComponentAnimations
+import com.mohamed.dev.hathor.compose.HathorAnimationConfig
 import com.mohamed.dev.hathor.compose.HathorProvider
 import com.mohamed.dev.hathor.compose.HathorTheme
 import com.mohamed.dev.hathor.compose.format.HathorAssetSourceSet
@@ -57,7 +59,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun HathorDemo(theme: ThemeDefinition, registry: HathorRegistry, variables: VariableStore) {
-    HathorProvider(theme = theme, variables = variables, registry = registry) {
+    HathorProvider(
+        theme = theme,
+        variables = variables,
+        registry = registry,
+        animationConfig = HathorAnimationConfig(durationMillis = 300),
+        animations = AppAnimations
+    ) {
         MaterialTheme {
             Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                 val style = HathorTheme.style(HathorComponents.Button)
@@ -85,6 +93,8 @@ private fun HathorDemo(theme: ThemeDefinition, registry: HathorRegistry, variabl
         }
     }
 }
+
+private val AppAnimations by lazy { hathorComponentAnimations() }
 
 object AppVariables {
     @HathorVariable("app.accent", "compose.color", "compose.color")

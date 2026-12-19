@@ -40,6 +40,7 @@ dependencies {
     api(project(":hathor-compose"))
     ksp(project(":hathor-ksp"))
     api(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.animation)
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.ui)
