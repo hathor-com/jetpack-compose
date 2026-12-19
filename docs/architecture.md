@@ -119,9 +119,22 @@ the existing animation registry can animate that target transition. Width
 changes inside one selected variant keep the same theme. Responsive selection
 is configured in Kotlin, and `.hathor` files contain no responsive declarations.
 
+## Provider subscription sharing
+
+`hathor-compose` keeps an internal lazy `HathorStyleSubscriptionCache` in each
+provider context. The first request for a component creates one shared
+`StateFlow` from `ThemeEvaluator.observe` with `stateIn` and
+`SharingStarted.WhileSubscribed()`. Repeated style consumers reuse that state,
+so evaluator work and upstream variable observation are shared only for
+components that are actually used.
+
+Each consumer still collects the shared state with
+`collectAsStateWithLifecycle`, and each applies its own animation policy. A
+changed evaluator or variable scope creates and disposes a new cache. Nested
+providers keep independent caches and variable scopes. The public provider and
+`HathorTheme.style` APIs remain unchanged.
+
 ## First slice limitations
 
-- The current provider observes each component's dependency filtered Flow. A
-  later optimization can share those subscriptions across repeated consumers.
 - The component set is intentionally small. Additional adapters should follow
   the same descriptor and style data class pattern.
