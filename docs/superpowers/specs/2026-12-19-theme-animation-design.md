@@ -53,8 +53,13 @@ ThemeDefinition + VariableStore
 ```kotlin
 data class HathorAnimationConfig(
     val enabled: Boolean = true,
-    val spec: FiniteAnimationSpec<Float> = tween()
-)
+    val durationMillis: Int = 300,
+    val easing: Easing = FastOutSlowInEasing
+) {
+    init { require(durationMillis >= 0) }
+
+    fun <T> spec(): FiniteAnimationSpec<T> = tween(durationMillis, easing)
+}
 
 fun interface HathorStyleAnimator<S : Any> {
     @Composable
