@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,6 +13,8 @@ import com.mohamed.dev.hathor.components.ButtonProperties
 import com.mohamed.dev.hathor.components.HathorComponents
 import com.mohamed.dev.hathor.components.hathorComponentAnimations
 import com.mohamed.dev.hathor.compose.HathorAnimationConfig
+import com.mohamed.dev.hathor.compose.HathorAnimationRegistry
+import com.mohamed.dev.hathor.compose.HathorStyleAnimator
 import com.mohamed.dev.hathor.compose.HathorProvider
 import com.mohamed.dev.hathor.compose.HathorTheme
 import com.mohamed.dev.hathor.core.ComponentDescriptor
@@ -69,6 +72,11 @@ class HathorSubscriptionSharingTest {
         TypeDescriptor.of(Int::class),
         0
     )
+    private val evaluationVariable = hathorVariable(
+        VariableId<Int>("sharing.evaluationVariable"),
+        0,
+        TypeDescriptor.of(Int::class)
+    )
     private var evaluations = 0
     private val evaluationComponent = ComponentDescriptor(
         ComponentId("sharing.evaluationComponent"),
@@ -77,8 +85,13 @@ class HathorSubscriptionSharingTest {
         evaluations++
         EvaluationStyle(it.value(evaluationProperty))
     }
-    private val evaluationTheme = theme(ThemeId("sharing.evaluationTheme"), "Evaluation")
-    private val evaluationRegistry = hathorRegistry { component(evaluationComponent) }
+    private val evaluationTheme = theme(ThemeId("sharing.evaluationTheme"), "Evaluation") {
+        set(evaluationProperty, evaluationVariable.reference())
+    }
+    private val evaluationRegistry = hathorRegistry {
+        component(evaluationComponent)
+        variable(evaluationVariable)
+    }
 
     @Test
     fun repeated_consumers_share_one_style_evaluation() {
@@ -94,6 +107,71 @@ class HathorSubscriptionSharingTest {
         composeRule.waitForIdle()
         // One direct initial evaluation and one shared observation initial emission.
         composeRule.runOnIdle { assertEquals(2, evaluations) }
+    }
+
+    @Test
+    fun removing_last_consumer_stops_old_store_evaluation() {
+        evaluations = 0
+        val store = VariableStore()
+        val visible = mutableStateOf(true)
+        var latest = -1
+
+        composeRule.setContent {
+            HathorProvider(evaluationTheme, store, evaluationRegistry) {
+                if (visible.value) {
+                    EvaluationMarker { latest = it }
+                    EvaluationMarker()
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { store.set(evaluationVariable, 1) }
+        composeRule.waitUntil(5_000) { latest == 1 }
+
+        composeRule.runOnIdle { visible.value = false }
+        composeRule.waitForIdle()
+        val afterRemoval = composeRule.runOnIdle { evaluations }
+
+        composeRule.runOnIdle { store.set(evaluationVariable, 2) }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle { assertEquals(afterRemoval, evaluations) }
+
+        composeRule.runOnIdle { visible.value = true }
+        composeRule.waitUntil(5_000) { latest == 2 }
+    }
+
+    @Test
+    fun replacing_scope_stops_old_store_evaluation() {
+        evaluations = 0
+        val oldStore = VariableStore()
+        val currentStore = mutableStateOf(oldStore)
+        var latest = -1
+
+        composeRule.setContent {
+            HathorProvider(evaluationTheme, currentStore.value, evaluationRegistry) {
+                EvaluationMarker { latest = it }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { oldStore.set(evaluationVariable, 1) }
+        composeRule.waitUntil(5_000) { latest == 1 }
+
+        composeRule.runOnIdle {
+            currentStore.value = VariableStore(VariableValue(evaluationVariable, 2))
+        }
+        composeRule.waitUntil(5_000) { latest == 2 }
+        composeRule.waitForIdle()
+        val afterReplacement = composeRule.runOnIdle { evaluations }
+
+        composeRule.runOnIdle { oldStore.set(evaluationVariable, 3) }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle { assertEquals(afterReplacement, evaluations) }
+
+        composeRule.runOnIdle { currentStore.value.set(evaluationVariable, 4) }
+        composeRule.waitUntil(5_000) { latest == 4 }
+        composeRule.runOnIdle { assertEquals(afterReplacement + 1, evaluations) }
     }
 
     @Test
@@ -196,6 +274,40 @@ class HathorSubscriptionSharingTest {
         }
     }
 
+    @Test
+    fun repeated_consumers_keep_separate_animation_state() {
+        val identities = mutableSetOf<Any>()
+        val store = VariableStore()
+        var first = Color.Unspecified
+        var second = Color.Unspecified
+        val animations = HathorAnimationRegistry.Builder()
+            .register(HathorComponents.Button, HathorStyleAnimator { target, _ ->
+                val identity = remember { Any() }
+                SideEffect { identities += identity }
+                target
+            })
+            .build()
+
+        composeRule.setContent {
+            HathorProvider(
+                theme = theme,
+                variables = store,
+                registry = registry,
+                animations = animations
+            ) {
+                Marker("first") { first = it }
+                Marker("second") { second = it }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle { assertEquals(2, identities.size) }
+
+        composeRule.runOnIdle { store.set(accent, targetColor) }
+        composeRule.waitUntil(5_000) { first == targetColor && second == targetColor }
+        composeRule.runOnIdle { assertEquals(2, identities.size) }
+    }
+
     @Composable
     private fun Marker(label: String, onBackground: (Color) -> Unit = {}) {
         val style = HathorTheme.style(HathorComponents.Button)
@@ -204,8 +316,9 @@ class HathorSubscriptionSharingTest {
     }
 
     @Composable
-    private fun EvaluationMarker() {
+    private fun EvaluationMarker(onValue: (Int) -> Unit = {}) {
         val style = HathorTheme.style(evaluationComponent)
+        SideEffect { onValue(style.value) }
         Text("evaluation:${style.value}")
     }
 }
