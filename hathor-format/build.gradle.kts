@@ -17,4 +17,6 @@ dependencies {
     api(project(":hathor-core"))
     api(project(":hathor-theme"))
     testImplementation(libs.junit)
+    testImplementation(project(":hathor-engine"))
+    testImplementation(libs.kotlinx.coroutines.test)
 }

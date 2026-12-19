@@ -40,6 +40,10 @@ class ThemeBuilder internal constructor(
     private val overrides = mutableListOf<ThemeOverride>()
 
     fun <T : Any> set(property: ThemeProperty<T>, expression: ThemeExpression<T>) {
+        setExpression(property, expression)
+    }
+
+    fun <T : Any> setExpression(property: ThemeProperty<T>, expression: ThemeExpression<T>) {
         overrides += themeOverride(property, expression)
     }
 
