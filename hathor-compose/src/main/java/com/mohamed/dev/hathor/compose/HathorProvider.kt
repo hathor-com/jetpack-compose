@@ -13,7 +13,12 @@ import com.mohamed.dev.hathor.engine.ThemeEvaluator
 import com.mohamed.dev.hathor.theme.ThemeDefinition
 import com.mohamed.dev.hathor.variables.VariableStore
 
-private class HathorContext(val evaluator: ThemeEvaluator, val variables: VariableStore)
+private class HathorContext(
+    val evaluator: ThemeEvaluator,
+    val variables: VariableStore,
+    val animationConfig: HathorAnimationConfig,
+    val animations: HathorAnimationRegistry
+)
 private val LocalHathorContext = compositionLocalOf<HathorContext?> { null }
 
 /**
@@ -26,10 +31,14 @@ fun HathorProvider(
     theme: ThemeDefinition,
     variables: VariableStore,
     registry: HathorRegistry,
+    animationConfig: HathorAnimationConfig = HathorAnimationConfig(),
+    animations: HathorAnimationRegistry = HathorAnimationRegistry.empty(),
     content: @Composable () -> Unit
 ) {
     val evaluator = remember(theme, registry) { ThemeEvaluator(theme, registry) }
-    val context = remember(evaluator, variables) { HathorContext(evaluator, variables) }
+    val context = remember(evaluator, variables, animationConfig, animations) {
+        HathorContext(evaluator, variables, animationConfig, animations)
+    }
     CompositionLocalProvider(LocalHathorContext provides context, content = content)
 }
 
@@ -38,11 +47,15 @@ object HathorTheme {
     @Composable
     fun <S : Any> style(component: ComponentDescriptor<S>): S {
         val context = LocalHathorContext.current ?: return remember(component) { component.defaultStyle }
-        return key(context, component) {
+        val target = key(context.evaluator, context.variables, component) {
             val initial = remember { context.evaluator.style(component, context.variables.snapshot) }
             val updates = remember { context.evaluator.observe(component, context.variables) }
             val style by updates.collectAsStateWithLifecycle(initialValue = initial)
             style
         }
+        val animator = context.animations.animatorFor(component)
+        if (!context.animationConfig.enabled || animator == null) return target
+        // The subscription resets on a theme/scope switch; the animator must not.
+        return key(component, animator) { animator.animate(target, context.animationConfig) }
     }
 }
