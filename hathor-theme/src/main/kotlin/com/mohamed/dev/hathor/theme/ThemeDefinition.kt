@@ -27,6 +27,8 @@ class ThemeDefinition private constructor(
         this(id, name, null, emptyList(), Collections.unmodifiableList(ArrayList(layers)))
 
     val overrides: List<ThemeOverride> = Collections.unmodifiableList(ArrayList(overrides))
+
+    fun compositionLayers(): List<ThemeDefinition> = layers
 }
 
 class ThemeBuilder internal constructor(
