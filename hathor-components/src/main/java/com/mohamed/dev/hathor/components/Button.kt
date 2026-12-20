@@ -110,6 +110,12 @@ object HathorComponents {
     val TextField: ComponentDescriptor<TextFieldStyle> = textFieldComponentDescriptor
     @HathorComponent("components.column", "compose.components.column.style")
     val Column: ComponentDescriptor<ColumnStyle> = columnComponentDescriptor
+    @HathorComponent("components.row", "compose.components.row.style")
+    val Row: ComponentDescriptor<RowStyle> = rowComponentDescriptor
+    @HathorComponent("components.box", "compose.components.box.style")
+    val Box: ComponentDescriptor<BoxStyle> = boxComponentDescriptor
+    @HathorComponent("components.spacer", "compose.components.spacer.style")
+    val Spacer: ComponentDescriptor<SpacerStyle> = spacerComponentDescriptor
 }
 
 /** Material 3 button with typed theme styling, ordinary click handling, and native semantics. */

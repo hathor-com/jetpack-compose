@@ -104,7 +104,7 @@
 
 - [ ] **Step 3: Implement the typed styles and Compose adapters**
 
-  Define each property with the exact ID, type, codec, and default from the spec; build each `ComponentDescriptor` by resolving its style fields from those properties. Add annotated descriptor properties to `HathorComponents`. Implement Row and Box by passing the resolved arrangement/alignment and caller modifier to their Compose layouts. Implement Spacer with themed width and height modifiers followed by the caller modifier, so caller sizing and parent-scope `weight` remain effective.
+  Define each property with the exact ID, type, codec, and default from the spec; build each `ComponentDescriptor` by resolving its style fields from those properties. Add annotated descriptor properties to `HathorComponents`. Implement Row and Box by passing the resolved arrangement/alignment and caller modifier to their Compose layouts. Implement Spacer with the caller modifier first, then themed width and height modifiers, so caller sizing and parent-scope `weight` remain effective.
 
 - [ ] **Step 4: Run the focused layout and existing component instrumentation tests**
 

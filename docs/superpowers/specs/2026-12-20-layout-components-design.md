@@ -73,7 +73,9 @@ Public style models and properties are:
 `SpacerStyle` rejects negative, unspecified, NaN, and infinite dimensions during
 construction. Passing a caller modifier such as `Modifier.weight(1f)` remains
 supported; weight is supplied by the caller's Row or Column scope and is not a
-theme property.
+theme property. `HathorSpacer` places the caller modifier before the themed
+width and height modifiers in the Compose chain, preserving caller sizing and
+parent-scope constraints.
 
 ## Serialized value codecs
 
