@@ -123,6 +123,8 @@
 
 **Files:**
 - Modify: `app/src/main/hathor/demo.hathor`
+- Modify: `app/src/main/java/com/mohamed/dev/ui/hathor/MainActivity.kt`
+- Create: `app/src/main/java/com/mohamed/dev/ui/hathor/AppVariables.kt`
 - Modify: `app/src/androidTest/java/com/mohamed/dev/ui/hathor/HathorFileThemeTest.kt`
 - Modify: `docs/architecture.md`
 
@@ -142,7 +144,7 @@
 
 - [ ] **Step 3: Add demo overrides and update architecture documentation**
 
-  Add the four exact property values to `demo.hathor`. Replace the obsolete small-component-set limitation in `docs/architecture.md` with a Built-in components section listing Button, Card, Text, TextField, Column, Row, Box, and Spacer; state that layout properties apply immediately and Spacer weight remains caller-owned.
+  Add all five exact property values to `demo.hathor`. Keep app variable initialization independent of `MainActivity.kt` top-level theme initialization so the generated app fragment can register variables safely. Replace the obsolete small-component-set limitation in `docs/architecture.md` with a Built-in components section listing Button, Card, Text, TextField, Column, Row, Box, and Spacer; state that layout properties apply immediately and Spacer weight remains caller-owned.
 
 - [ ] **Step 4: Run the packaged-theme test and full verification**
 
@@ -154,9 +156,9 @@
 
   Run: `git diff --check` and `git status --short`.
 
-  Expected: no whitespace errors and only the intentional demo asset, packaged-theme test, and architecture documentation changes remain for this task.
+  Expected: no whitespace errors and only the intentional demo asset, app variable initialization fix, packaged-theme test, and architecture documentation changes remain for this task.
 
   ```bash
-  git add app/src/main/hathor/demo.hathor app/src/androidTest/java/com/mohamed/dev/ui/hathor/HathorFileThemeTest.kt docs/architecture.md
+    git add app/src/main/hathor/demo.hathor app/src/main/java/com/mohamed/dev/ui/hathor/MainActivity.kt app/src/main/java/com/mohamed/dev/ui/hathor/AppVariables.kt app/src/androidTest/java/com/mohamed/dev/ui/hathor/HathorFileThemeTest.kt docs/architecture.md
   git commit -m "docs: document built-in layout components"
   ```

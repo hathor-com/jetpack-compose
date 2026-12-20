@@ -38,7 +38,7 @@ hathor-ksp ────────────> hathor-format
 - `hathor-compose` connects a variable scope to Compose through
   `HathorProvider`, a registry, and a composition local.
 - `hathor-components` contains typed Material 3 adapters for buttons, text,
-  cards, text fields, and columns. Each adapter exposes a style data class,
+  cards, text fields, and layouts. Each adapter exposes a style data class,
   typed properties, and a `ComponentDescriptor`.
 - `hathor-format` owns the strict `.hathor` parser, source-set index, canonical
   codec schemas, catalog metadata, and typed theme loader.
@@ -134,7 +134,14 @@ changed evaluator or variable scope creates and disposes a new cache. Nested
 providers keep independent caches and variable scopes. The public provider and
 `HathorTheme.style` APIs remain unchanged.
 
-## First slice limitations
+## Built-in components
 
-- The component set is intentionally small. Additional adapters should follow
-  the same descriptor and style data class pattern.
+`hathor-components` provides `HathorButton`, `HathorCard`, `HathorText`,
+`HathorTextField`, `HathorColumn`, `HathorRow`, `HathorBox`, and
+`HathorSpacer`. Each adapter has a typed style, theme properties, and a
+component descriptor that participates in generated catalog registration.
+
+Row arrangement and alignment, Box content alignment, and Spacer dimensions
+apply immediately when the resolved theme changes. A caller supplies Spacer
+weight through its parent `RowScope` or `ColumnScope`; weight is not a theme
+property.

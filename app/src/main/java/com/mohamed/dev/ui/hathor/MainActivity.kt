@@ -30,11 +30,6 @@ import com.mohamed.dev.hathor.compose.format.composeHathorCodecs
 import com.mohamed.dev.hathor.core.HathorRegistry
 import com.mohamed.dev.hathor.core.RegistryBuilder
 import com.mohamed.dev.hathor.core.ThemeId
-import com.mohamed.dev.hathor.core.TypeDescriptor
-import com.mohamed.dev.hathor.core.VariableId
-import com.mohamed.dev.hathor.core.hathorRegistry
-import com.mohamed.dev.hathor.core.hathorVariable
-import com.mohamed.dev.hathor.format.HathorVariable
 import com.mohamed.dev.hathor.format.HathorCatalogAggregator
 import com.mohamed.dev.hathor.format.HathorCatalogRuntime
 import com.mohamed.dev.hathor.format.HathorLoadResult
@@ -96,16 +91,6 @@ private fun HathorDemo(theme: ThemeDefinition, registry: HathorRegistry, variabl
 
 private val AppAnimations by lazy { hathorComponentAnimations() }
 
-object AppVariables {
-    @HathorVariable("app.accent", "compose.color", "compose.color")
-    val AccentColor = hathorVariable(
-        id = VariableId<Color>("app.accent"),
-        defaultValue = CoolAccent,
-        type = TypeDescriptor.of(Color::class, com.mohamed.dev.hathor.core.TypeId("compose.color"), "Color")
-    )
-}
-
-private val CoolAccent = Color(0xFF6750A4)
 private val WarmAccent = Color(0xFFB3261E)
 
 private val AppTheme = theme(ThemeId("app.demo"), "Hathor Demo") {

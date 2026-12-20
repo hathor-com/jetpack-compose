@@ -1,7 +1,9 @@
 package com.mohamed.dev.ui.hathor
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -64,6 +66,30 @@ class HathorFileThemeTest {
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
+    }
+
+    @Test
+    fun packaged_theme_resolves_layout_component_overrides() {
+        val loaded = loadTheme()
+
+        composeRule.setContent {
+            MaterialTheme {
+                HathorProvider(loaded.theme, VariableStore(), loaded.registry) {
+                    val row = HathorTheme.style(HathorComponents.Row)
+                    val box = HathorTheme.style(HathorComponents.Box)
+                    val spacer = HathorTheme.style(HathorComponents.Spacer)
+                    Text(
+                        "row:${if (row.horizontalArrangement == Arrangement.SpaceBetween) "spaceBetween" else "other"}/" +
+                            "${if (row.verticalAlignment == Alignment.Bottom) "bottom" else "other"} " +
+                            "box:${if (box.contentAlignment == Alignment.BottomEnd) "bottomEnd" else "other"} " +
+                            "spacer:${spacer.width.value}dp/${spacer.height.value}dp"
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("row:spaceBetween/bottom box:bottomEnd spacer:24.0dp/12.0dp")
+            .assertIsDisplayed()
     }
 
     @Test

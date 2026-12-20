@@ -1,1 +1,18 @@
-{"themes":[{"id":"demo","name":"Hathor Demo","parent":"base","layers":["button-layer"],"overrides":{"components.button.contentColor":"#FFFFFFFF"}}]}
+{
+  "themes": [
+    {
+      "id": "demo",
+      "name": "Hathor Demo",
+      "parent": "base",
+      "layers": ["button-layer"],
+      "overrides": {
+        "components.button.contentColor": "#FFFFFFFF",
+        "components.row.horizontalArrangement": "spaceBetween",
+        "components.row.verticalAlignment": "bottom",
+        "components.box.contentAlignment": "bottomEnd",
+        "components.spacer.width": "24dp",
+        "components.spacer.height": "12dp"
+      }
+    }
+  ]
+}
