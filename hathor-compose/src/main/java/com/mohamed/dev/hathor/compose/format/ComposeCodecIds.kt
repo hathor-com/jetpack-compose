@@ -9,4 +9,8 @@ object ComposeCodecIds {
     val TextStyle = CodecId("compose.textStyle")
     val VerticalArrangement = CodecId("compose.arrangement.vertical")
     val HorizontalAlignment = CodecId("compose.alignment.horizontal")
+    val HorizontalArrangement = CodecId("compose.arrangement.horizontal")
+    val VerticalAlignment = CodecId("compose.alignment.vertical")
+    val BoxAlignment = CodecId("compose.alignment.box")
+    val Dp = CodecId("compose.dp")
 }

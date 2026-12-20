@@ -77,8 +77,8 @@ theme property.
 
 ## Serialized value codecs
 
-The following strict codecs are added to `hathor-compose` and registered in
-`ComposeValueCodecs`:
+The following strict codecs are added to `hathor-compose` and registered by
+`composeHathorCodecs()`:
 
 - `compose.arrangement.horizontal`, a string accepting `start`, `center`,
   `end`, `spaceEvenly`, `spaceBetween`, and `spaceAround`.

@@ -59,6 +59,26 @@ object CanonicalCodecSchemas {
         HathorAstShape.StringValue,
         listOf(HathorSchemaConstraint("values", "start,center,end"))
     )
+    val composeHorizontalArrangement: HathorCodecSchema = schema(
+        CodecId("compose.arrangement.horizontal"),
+        HathorAstShape.StringValue,
+        listOf(HathorSchemaConstraint("values", "start,center,end,spaceEvenly,spaceBetween,spaceAround"))
+    )
+    val composeVerticalAlignment: HathorCodecSchema = schema(
+        CodecId("compose.alignment.vertical"),
+        HathorAstShape.StringValue,
+        listOf(HathorSchemaConstraint("values", "top,center,bottom"))
+    )
+    val composeBoxAlignment: HathorCodecSchema = schema(
+        CodecId("compose.alignment.box"),
+        HathorAstShape.StringValue,
+        listOf(HathorSchemaConstraint("values", "topStart,topCenter,topEnd,centerStart,center,centerEnd,bottomStart,bottomCenter,bottomEnd"))
+    )
+    val composeDp: HathorCodecSchema = schema(
+        CodecId("compose.dp"),
+        HathorAstShape.StringValue,
+        listOf(HathorSchemaConstraint("units", "dp"))
+    )
 
     val allSchemas: List<HathorCodecSchema> = primitiveSchemas + listOf(
         composeColor,
@@ -66,7 +86,11 @@ object CanonicalCodecSchemas {
         composePaddingValues,
         composeTextStyle,
         composeVerticalArrangement,
-        composeHorizontalAlignment
+        composeHorizontalAlignment,
+        composeHorizontalArrangement,
+        composeVerticalAlignment,
+        composeBoxAlignment,
+        composeDp
     )
 
     private val byId = allSchemas.associateBy { it.id }

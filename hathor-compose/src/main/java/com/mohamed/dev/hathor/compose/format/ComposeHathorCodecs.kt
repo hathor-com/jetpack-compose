@@ -11,4 +11,8 @@ fun composeHathorCodecs(): HathorCodecRegistry = HathorCodecRegistry.builder().a
     register(ComposeTextStyleCodec)
     register(ComposeVerticalArrangementCodec)
     register(ComposeHorizontalAlignmentCodec)
+    register(ComposeHorizontalArrangementCodec)
+    register(ComposeVerticalAlignmentCodec)
+    register(ComposeBoxAlignmentCodec)
+    register(ComposeDpCodec)
 }.build()

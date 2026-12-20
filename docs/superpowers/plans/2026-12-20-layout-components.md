@@ -39,6 +39,7 @@
 - Modify: `hathor-compose/src/main/java/com/mohamed/dev/hathor/compose/format/ComposeCodecIds.kt`
 - Modify: `hathor-compose/src/main/java/com/mohamed/dev/hathor/compose/format/ComposeCodecs.kt`
 - Modify: `hathor-compose/src/main/java/com/mohamed/dev/hathor/compose/format/ComposeHathorCodecs.kt`
+- Modify: `docs/superpowers/specs/2026-12-20-layout-components-design.md`
 - Test: `hathor-compose/src/test/kotlin/com/mohamed/dev/hathor/compose/format/ComposeCodecTest.kt`
 
 **Interfaces:**
@@ -60,7 +61,7 @@
 
 - [ ] **Step 3: Add canonical schemas and register the codecs**
 
-  In `CanonicalCodecSchemas.kt`, add string schemas with exact `values` constraints for the three enum-like values and a string schema with `units=dp` for `compose.dp`; include all four in `allSchemas`. In `ComposeCodecs.kt`, add strict decoders that use the existing `stringValue` and `fail` helpers. Implement the dp codec with `TypeDescriptor.of(Dp::class, TypeId("compose.dp"), "Dp")` and the existing finite, nonnegative dimension validation. Register all four codecs in `composeHathorCodecs()`.
+  In `CanonicalCodecSchemas.kt`, add string schemas with exact `values` constraints for the three enum-like values and a string schema with `units=dp` for `compose.dp`; include all four in `allSchemas`. In `ComposeCodecs.kt`, add strict decoders that use the existing `stringValue` and `fail` helpers. Implement the dp codec with `TypeDescriptor.of(Dp::class, TypeId("compose.dp"), "Dp")` and the existing finite, nonnegative dimension validation. Register all four codecs in `composeHathorCodecs()`. Correct the spec's registration reference to this existing factory.
 
 - [ ] **Step 4: Run format and Compose codec tests**
 
@@ -71,7 +72,7 @@
 - [ ] **Step 5: Commit**
 
   ```bash
-  git add hathor-format/src/main/kotlin/com/mohamed/dev/hathor/format/CanonicalCodecSchemas.kt hathor-compose/src/main/java/com/mohamed/dev/hathor/compose/format/ComposeCodecIds.kt hathor-compose/src/main/java/com/mohamed/dev/hathor/compose/format/ComposeCodecs.kt hathor-compose/src/main/java/com/mohamed/dev/hathor/compose/format/ComposeHathorCodecs.kt hathor-compose/src/test/kotlin/com/mohamed/dev/hathor/compose/format/ComposeCodecTest.kt
+  git add hathor-format/src/main/kotlin/com/mohamed/dev/hathor/format/CanonicalCodecSchemas.kt hathor-compose/src/main/java/com/mohamed/dev/hathor/compose/format/ComposeCodecIds.kt hathor-compose/src/main/java/com/mohamed/dev/hathor/compose/format/ComposeCodecs.kt hathor-compose/src/main/java/com/mohamed/dev/hathor/compose/format/ComposeHathorCodecs.kt hathor-compose/src/test/kotlin/com/mohamed/dev/hathor/compose/format/ComposeCodecTest.kt docs/superpowers/specs/2026-12-20-layout-components-design.md docs/superpowers/plans/2026-12-20-layout-components.md
   git commit -m "feat: add layout value codecs"
   ```
 

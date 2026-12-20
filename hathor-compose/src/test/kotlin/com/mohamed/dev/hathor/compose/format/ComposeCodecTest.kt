@@ -1,17 +1,21 @@
 package com.mohamed.dev.hathor.compose.format
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mohamed.dev.hathor.format.HathorAstValue
 import com.mohamed.dev.hathor.format.HathorCodecRegistry
 import com.mohamed.dev.hathor.format.HathorValueCodec
 import com.mohamed.dev.hathor.format.CodecId
+import com.mohamed.dev.hathor.format.HathorDiagnosticCode
 import com.mohamed.dev.hathor.format.HathorValueDecodeException
 import com.mohamed.dev.hathor.format.SourceLocation
+import java.math.BigDecimal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -98,7 +102,84 @@ class ComposeCodecTest {
         assertEquals(Alignment.Start, alignment)
     }
 
+    @Test
+    fun `horizontal arrangement decodes all supported identifiers`() {
+        val codec = codec<Arrangement.Horizontal>(ComposeCodecIds.HorizontalArrangement)
+
+        listOf(
+            "start" to Arrangement.Start,
+            "center" to Arrangement.Center,
+            "end" to Arrangement.End,
+            "spaceEvenly" to Arrangement.SpaceEvenly,
+            "spaceBetween" to Arrangement.SpaceBetween,
+            "spaceAround" to Arrangement.SpaceAround
+        ).forEach { (name, expected) ->
+            assertEquals(expected, codec.decode(string(name), location))
+        }
+    }
+
+    @Test
+    fun `vertical and box alignment decode all supported identifiers`() {
+        val vertical = codec<Alignment.Vertical>(ComposeCodecIds.VerticalAlignment)
+        val box = codec<Alignment>(ComposeCodecIds.BoxAlignment)
+
+        listOf(
+            "top" to Alignment.Top,
+            "center" to Alignment.CenterVertically,
+            "bottom" to Alignment.Bottom
+        ).forEach { (name, expected) ->
+            assertEquals(expected, vertical.decode(string(name), location))
+        }
+        listOf(
+            "topStart" to Alignment.TopStart,
+            "topCenter" to Alignment.TopCenter,
+            "topEnd" to Alignment.TopEnd,
+            "centerStart" to Alignment.CenterStart,
+            "center" to Alignment.Center,
+            "centerEnd" to Alignment.CenterEnd,
+            "bottomStart" to Alignment.BottomStart,
+            "bottomCenter" to Alignment.BottomCenter,
+            "bottomEnd" to Alignment.BottomEnd
+        ).forEach { (name, expected) ->
+            assertEquals(expected, box.decode(string(name), location))
+        }
+    }
+
+    @Test
+    fun `dp accepts finite nonnegative values and rejects invalid values`() {
+        val codec = codec<Dp>(ComposeCodecIds.Dp)
+
+        assertEquals(0.dp, codec.decode(string("0dp"), location))
+        assertEquals(12.5.dp, codec.decode(string("12.5dp"), location))
+
+        listOf("2sp", "-1dp", "NaNdp", "Infinitydp").forEach { value ->
+            assertTypeMismatch(ComposeCodecIds.Dp, string(value))
+        }
+    }
+
+    @Test
+    fun `layout codecs reject non-string values and unknown identifiers`() {
+        val number = HathorAstValue.NumberValue(BigDecimal.ONE, "1", location)
+        listOf(
+            ComposeCodecIds.HorizontalArrangement,
+            ComposeCodecIds.VerticalAlignment,
+            ComposeCodecIds.BoxAlignment,
+            ComposeCodecIds.Dp
+        ).forEach { id -> assertTypeMismatch(id, number) }
+
+        assertTypeMismatch(ComposeCodecIds.HorizontalArrangement, string("middle"))
+        assertTypeMismatch(ComposeCodecIds.VerticalAlignment, string("left"))
+        assertTypeMismatch(ComposeCodecIds.BoxAlignment, string("centerTop"))
+    }
+
     private fun string(value: String) = HathorAstValue.StringValue(value, location)
+
+    private fun assertTypeMismatch(id: CodecId, value: HathorAstValue) {
+        val failure = assertThrows(HathorValueDecodeException::class.java) {
+            codec<Any>(id).decode(value, location)
+        }
+        assertEquals(HathorDiagnosticCode.TypeMismatch, failure.diagnostic.code)
+    }
 
     @Suppress("UNCHECKED_CAST")
     private fun <T : Any> codec(id: CodecId): HathorValueCodec<T> =

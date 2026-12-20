@@ -191,6 +191,62 @@ internal object ComposeHorizontalAlignmentCodec : HathorValueCodec<Alignment.Hor
     }
 }
 
+internal object ComposeHorizontalArrangementCodec : HathorValueCodec<Arrangement.Horizontal> {
+    override val id = ComposeCodecIds.HorizontalArrangement
+    override val type = TypeDescriptor.of(Arrangement.Horizontal::class, TypeId("compose.arrangement.horizontal"), "HorizontalArrangement")
+    override val schema = CanonicalCodecSchemas.composeHorizontalArrangement
+
+    override fun decode(value: HathorAstValue, location: SourceLocation): Arrangement.Horizontal = when (value.stringValue(location)) {
+        "start" -> Arrangement.Start
+        "center" -> Arrangement.Center
+        "end" -> Arrangement.End
+        "spaceEvenly" -> Arrangement.SpaceEvenly
+        "spaceBetween" -> Arrangement.SpaceBetween
+        "spaceAround" -> Arrangement.SpaceAround
+        else -> fail("Unknown horizontal arrangement.", location)
+    }
+}
+
+internal object ComposeVerticalAlignmentCodec : HathorValueCodec<Alignment.Vertical> {
+    override val id = ComposeCodecIds.VerticalAlignment
+    override val type = TypeDescriptor.of(Alignment.Vertical::class, TypeId("compose.alignment.vertical"), "VerticalAlignment")
+    override val schema = CanonicalCodecSchemas.composeVerticalAlignment
+
+    override fun decode(value: HathorAstValue, location: SourceLocation): Alignment.Vertical = when (value.stringValue(location)) {
+        "top" -> Alignment.Top
+        "center" -> Alignment.CenterVertically
+        "bottom" -> Alignment.Bottom
+        else -> fail("Unknown vertical alignment.", location)
+    }
+}
+
+internal object ComposeBoxAlignmentCodec : HathorValueCodec<Alignment> {
+    override val id = ComposeCodecIds.BoxAlignment
+    override val type = TypeDescriptor.of(Alignment::class, TypeId("compose.alignment.box"), "Alignment")
+    override val schema = CanonicalCodecSchemas.composeBoxAlignment
+
+    override fun decode(value: HathorAstValue, location: SourceLocation): Alignment = when (value.stringValue(location)) {
+        "topStart" -> Alignment.TopStart
+        "topCenter" -> Alignment.TopCenter
+        "topEnd" -> Alignment.TopEnd
+        "centerStart" -> Alignment.CenterStart
+        "center" -> Alignment.Center
+        "centerEnd" -> Alignment.CenterEnd
+        "bottomStart" -> Alignment.BottomStart
+        "bottomCenter" -> Alignment.BottomCenter
+        "bottomEnd" -> Alignment.BottomEnd
+        else -> fail("Unknown box alignment.", location)
+    }
+}
+
+internal object ComposeDpCodec : HathorValueCodec<Dp> {
+    override val id = ComposeCodecIds.Dp
+    override val type = TypeDescriptor.of(Dp::class, TypeId("compose.dp"), "Dp")
+    override val schema = CanonicalCodecSchemas.composeDp
+
+    override fun decode(value: HathorAstValue, location: SourceLocation): Dp = value.dimension(location)
+}
+
 private fun HathorAstValue.stringValue(location: SourceLocation): String =
     (this as? HathorAstValue.StringValue)?.value ?: fail("Expected a string.", location)
 
